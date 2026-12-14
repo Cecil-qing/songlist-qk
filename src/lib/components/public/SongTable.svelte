@@ -24,7 +24,7 @@
               <div class="min-w-0">
                 <h3 class="truncate text-base font-semibold text-[var(--color-text)]">{song.title}</h3>
                 <p class="mt-1 truncate text-xs text-[var(--color-text-secondary)]">
-                  {song.artist} · {song.language}
+                  {[song.artist, song.language].filter(Boolean).join(' · ')}
                 </p>
               </div>
               <span class={`status-badge ${songStatusClasses[song.status]}`}>

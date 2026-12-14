@@ -200,7 +200,7 @@
             <div class="min-w-0 flex-1">
               <h3 class="truncate text-base font-semibold text-[var(--color-text)]">{song.title}</h3>
               <p class="mt-1 truncate text-sm text-[var(--color-text-secondary)]">
-                {song.artist} · {song.language}{#if !song.isPublic}
+                {[song.artist, song.language].filter(Boolean).join(' · ')}{#if !song.isPublic}
                   · <span class="text-[var(--color-text-muted)]">未公开</span>
                 {/if}
               </p>
