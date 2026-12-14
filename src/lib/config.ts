@@ -1,3 +1,3 @@
-export const defaultBilibiliUrl = 'https://www.bilibili.com/';
+export const defaultBilibiliUrl = 'https://live.bilibili.com/5791463';
 
-export const defaultHeroTagline = '直播查歌、收歌、管歌，一站完成。';
+export const defaultHeroTagline = '欢迎来到小花杧的直播间，查歌、点歌都在这里～';

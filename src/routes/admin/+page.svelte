@@ -55,7 +55,7 @@
 </script>
 
 <svelte:head>
-  <title>后台管理 | QingKong Songlist</title>
+  <title>后台管理 | 小花杧的歌单</title>
 </svelte:head>
 
 <div class="space-y-6">

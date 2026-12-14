@@ -26,7 +26,7 @@ export const pageSettingsReadKeys = Object.values(pageSettingsKeys) as PageSetti
 export const pageSettingsDefaults: Record<PageSettingKey, string> = {
   [pageSettingsKeys.avatarPath]: '',
   [pageSettingsKeys.backgroundPath]: '',
-  [pageSettingsKeys.heroTitle]: 'songlist-qk',
+  [pageSettingsKeys.heroTitle]: '小花杧',
   [pageSettingsKeys.bilibiliUrl]: defaultBilibiliUrl
 };
 

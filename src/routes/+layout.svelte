@@ -13,8 +13,8 @@
 </script>
 
 <svelte:head>
-  <title>QingKong Songlist</title>
-  <meta name="description" content="单主播 VTuber 歌单站，支持公开歌单展示、搜索筛选、愿望单提交与后台管理。" />
+  <title>小花杧的歌单</title>
+  <meta name="description" content="小花杧的歌单，支持查歌、筛选、在线点歌与愿望单提交。" />
 </svelte:head>
 
 <div class="flex min-h-screen flex-col">
@@ -34,9 +34,8 @@
   <footer class="site-footer">
     <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-6 lg:px-6">
       <p class="text-xs text-[var(--color-text-muted)]">
-        © {currentYear} QingKong Songlist
+        Copyright © {currentYear} 小花杧
       </p>
-      <p class="text-xs text-[var(--color-text-muted)]">由 SvelteKit 驱动</p>
     </div>
   </footer>
 </div>
