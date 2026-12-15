@@ -19,6 +19,24 @@ export const formatDateTimeInShanghai = (value: string | number | Date) => {
   return `${parts.year}/${parts.month}/${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`;
 };
 
+const shanghaiDateFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+});
+
+/** Date only (YYYY-MM-DD), in Asia/Shanghai. */
+export const formatDateInShanghai = (value: string | number | Date) => {
+  const parts: Record<string, string> = {};
+  for (const part of shanghaiDateFormatter.formatToParts(new Date(value))) {
+    if (part.type !== 'literal') {
+      parts[part.type] = part.value;
+    }
+  }
+  return `${parts.year}-${parts.month}-${parts.day}`;
+};
+
 const shanghaiYearFormatter = new Intl.DateTimeFormat('en-US', {
   timeZone: 'Asia/Shanghai',
   year: 'numeric'

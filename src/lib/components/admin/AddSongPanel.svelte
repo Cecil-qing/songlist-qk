@@ -56,6 +56,15 @@
           <input name="tagsInput" class="form-field" placeholder="例如：高能, 日语, 动画" />
         </label>
 
+        <label class="field-label">
+          <span>译名（可选；小语种歌保持原名，不显示译名）</span>
+          <input
+            name="translation"
+            class="form-field"
+            placeholder="例如：Lemon → 柠檬（日语 / 其他语言不生效）"
+          />
+        </label>
+
         <label
           class="flex items-center gap-3 rounded-[14px] border border-[var(--color-border-soft)] bg-[var(--color-surface-muted)] px-4 py-3 text-sm text-[var(--color-text-secondary)]"
         >

@@ -92,9 +92,12 @@ export type Database = {
           id: string;
           is_public: boolean;
           language: Database['public']['Enums']['song_language'];
+          pinned: boolean;
+          remarks: string;
           status: Database['public']['Enums']['song_status'];
           tags: string[];
           title: string;
+          translation: string;
         };
         Insert: {
           artist: string;
@@ -102,9 +105,12 @@ export type Database = {
           id?: string;
           is_public?: boolean;
           language: Database['public']['Enums']['song_language'];
+          pinned?: boolean;
+          remarks?: string;
           status: Database['public']['Enums']['song_status'];
           tags?: string[];
           title: string;
+          translation?: string;
         };
         Update: {
           artist?: string;
@@ -112,9 +118,12 @@ export type Database = {
           id?: string;
           is_public?: boolean;
           language?: Database['public']['Enums']['song_language'];
+          pinned?: boolean;
+          remarks?: string;
           status?: Database['public']['Enums']['song_status'];
           tags?: string[];
           title?: string;
+          translation?: string;
         };
         Relationships: [];
       };

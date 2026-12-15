@@ -12,6 +12,7 @@ create table public.songs (
   status public.song_status not null,
   tags text[] not null default '{}',
   is_public boolean not null default true,
+  translation text not null default '',
   created_at timestamptz not null default now()
 );
 

@@ -36,22 +36,33 @@
 </script>
 
 <aside class="filter-panel">
-  <div class="flex items-start justify-between gap-3">
+  <div class="filter-head">
     <div>
       <p class="text-xs font-semibold tracking-[0.14em] text-[var(--color-accent)] uppercase">公开歌单</p>
       <h2 class="mt-1 text-xl font-semibold text-[var(--color-text)]">搜索与筛选</h2>
     </div>
-    <span class="filter-count">
-      <strong>{filtered}</strong><span class="text-[var(--color-text-muted)]">/{total}</span>
-    </span>
+    <div class="flex flex-wrap items-center justify-end gap-2">
+      {#if hasActiveFilter}
+        <button type="button" class="button button-ghost button-small" onclick={resetFilters}>
+          清空筛选
+        </button>
+      {/if}
+      <span class="filter-count">
+        <strong>{filtered}</strong><span class="text-[var(--color-text-muted)]">/{total}</span>
+      </span>
+    </div>
   </div>
 
-  <div class="mt-6 space-y-4">
-    <label class="field-label">
+  <div class="filter-controls">
+    <label class="field-label filter-search-field">
       <span>搜索</span>
       <div class="filter-search">
         <Icon name="search-alt" class="filter-search-icon" />
-        <input bind:value={query} class="form-field filter-search-input" placeholder="按歌名、原唱、标签搜索" />
+        <input
+          bind:value={query}
+          class="form-field filter-search-input"
+          placeholder="按歌名、歌手、译名或标签搜索"
+        />
       </div>
     </label>
 
@@ -70,10 +81,4 @@
       <Select bind:value={status} items={allSongStatusItems} />
     </label>
   </div>
-
-  {#if hasActiveFilter}
-    <button type="button" class="button button-ghost button-small mt-5 w-full" onclick={resetFilters}>
-      清空筛选
-    </button>
-  {/if}
 </aside>

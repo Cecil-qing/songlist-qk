@@ -4,6 +4,7 @@ import { requestDecisionOptions, songLanguageOptions, songStatusOptions } from '
 
 const maxTagCount = 8;
 const maxArtistNameLength = 300;
+const maxTranslationLength = 120;
 const artistNameMaxMessage = `原唱名称请控制在 ${maxArtistNameLength} 字以内。`;
 
 const csvToTags = (value: string) =>
@@ -41,7 +42,7 @@ export const songSchema = z
       .optional()
       .transform((value) => value || undefined),
     title: z.string().trim().min(1, '请填写歌名。').max(120, '歌名过长。'),
-    artist: z.string().trim().min(1, '请填写原唱。').max(maxArtistNameLength, artistNameMaxMessage),
+    artist: z.string().trim().max(maxArtistNameLength, artistNameMaxMessage),
     language: z.enum(songLanguageOptions, {
       error: '请选择有效语言。'
     }),
@@ -49,6 +50,7 @@ export const songSchema = z
       error: '请选择有效状态。'
     }),
     tagsInput: tagsInputSchema,
+    translation: z.string().trim().max(maxTranslationLength, `译名请控制在 ${maxTranslationLength} 字以内。`),
     isPublic: z.boolean()
   })
   .transform(({ tagsInput, ...song }) => ({

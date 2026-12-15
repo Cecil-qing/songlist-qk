@@ -107,7 +107,7 @@
   <div class="mt-5 flex flex-wrap items-center gap-3">
     <label class="admin-search">
       <Icon name="search" />
-      <input type="search" bind:value={songSearch} placeholder="搜索歌名、原唱或标签" class="admin-search-input" />
+      <input type="search" bind:value={songSearch} placeholder="搜索歌名、歌手、译名或标签" class="admin-search-input" />
       {#if songSearch}
         <button type="button" class="admin-search-clear" onclick={() => (songSearch = '')} aria-label="清空">
           ×
@@ -249,6 +249,16 @@
             <label class="field-label sm:col-span-2">
               <span>标签</span>
               <input name="tagsInput" value={song.tags.join(', ')} class="form-field-muted" />
+            </label>
+
+            <label class="field-label sm:col-span-2">
+              <span>译名（可选；小语种歌保持原名，不显示译名）</span>
+              <input
+                name="translation"
+                value={song.translation}
+                class="form-field-muted"
+                placeholder="例如：Lemon → 柠檬（日语 / 其他语言不生效）"
+              />
             </label>
 
             <label

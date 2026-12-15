@@ -3,8 +3,8 @@
   import Hero from '$lib/components/public/Hero.svelte';
   import RequestForm from '$lib/components/public/RequestForm.svelte';
   import SongTable from '$lib/components/public/SongTable.svelte';
-  import { matchesSongKeyword } from '$lib/songs';
-  import { type SongLanguage, type SongStatus } from '$lib/types';
+  import { matchesSongKeyword, sortSongs } from '$lib/songs';
+  import { type SongLanguage, type SongSort, type SongStatus } from '$lib/types';
 
   import type { ActionData, PageData } from './$types';
 
@@ -14,6 +14,7 @@
   let selectedLanguage = $state<'all' | SongLanguage>('all');
   let selectedTag = $state<string>('all');
   let selectedStatus = $state<'all' | SongStatus>('all');
+  let selectedSort = $state<SongSort>('title-asc');
 
   const filteredSongs = $derived(
     data.catalog.songs.filter((song) => {
@@ -24,6 +25,8 @@
       return matchesSongKeyword(song, query) && matchesLanguage && matchesTag && matchesStatus;
     })
   );
+
+  const sortedSongs = $derived(sortSongs(filteredSongs, selectedSort));
 </script>
 
 <svelte:head>
@@ -33,19 +36,17 @@
 <div class="space-y-8 lg:space-y-10">
   <Hero catalog={data.catalog} />
 
-  <section class="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-    <FilterPanel
-      tags={data.catalog.tags}
-      total={data.catalog.songs.length}
-      filtered={filteredSongs.length}
-      bind:query
-      bind:language={selectedLanguage}
-      bind:tag={selectedTag}
-      bind:status={selectedStatus}
-    />
+  <FilterPanel
+    tags={data.catalog.tags}
+    total={data.catalog.songs.length}
+    filtered={filteredSongs.length}
+    bind:query
+    bind:language={selectedLanguage}
+    bind:tag={selectedTag}
+    bind:status={selectedStatus}
+  />
 
-    <SongTable songs={filteredSongs} />
-  </section>
+  <SongTable songs={sortedSongs} bind:sort={selectedSort} />
 
   <RequestForm {form} />
 </div>

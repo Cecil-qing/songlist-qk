@@ -1,6 +1,18 @@
 export const songStatusOptions = ['ready', 'learning', 'resting'] as const;
 export type SongStatus = (typeof songStatusOptions)[number];
 
+export const songSortOptions = [
+  'title-asc',
+  'title-desc',
+  'artist-asc',
+  'artist-desc',
+  'language-asc',
+  'language-desc',
+  'newest',
+  'oldest'
+] as const;
+export type SongSort = (typeof songSortOptions)[number];
+
 export const songLanguageOptions = ['中文', '英语', '日语', '其他'] as const;
 export type SongLanguage = (typeof songLanguageOptions)[number];
 
@@ -17,6 +29,11 @@ export interface Song {
   status: SongStatus;
   tags: string[];
   isPublic: boolean;
+  translation: string;
+  isNew: boolean;
+  createdAt: string;
+  titleSortKey: string;
+  artistSortKey: string;
 }
 
 export interface SongRequest {

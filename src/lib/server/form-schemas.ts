@@ -49,6 +49,7 @@ export const songFormSchema = zfd
     language: formText,
     status: formText,
     tagsInput: formText,
+    translation: formText,
     isPublic: zfd.checkbox()
   })
   .pipe(songSchema);

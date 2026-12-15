@@ -2,15 +2,23 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { Database } from '$lib/server/database.types';
 import { fetchSupabasePages } from '$lib/server/pagination';
+import { buildSortKey } from '$lib/server/sort-keys';
 import { supabaseAdmin, supabasePublic } from '$lib/server/supabase';
 import { type Song, type SongLanguage, type SongStatus } from '$lib/types';
 
 type SongRow = Pick<
   Database['public']['Tables']['songs']['Row'],
-  'id' | 'title' | 'artist' | 'language' | 'status' | 'tags' | 'is_public'
+  'id' | 'title' | 'artist' | 'language' | 'status' | 'tags' | 'is_public' | 'translation' | 'created_at'
 >;
 
+const NEW_SONG_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
 const sortStrings = (values: Iterable<string>) => Array.from(new Set(values)).sort((a, b) => a.localeCompare(b));
+
+// 小语种歌曲保持原名：日语 / 其他语言的歌不显示、也不保存译名。
+const isMinorLanguage = (language: SongLanguage) => language === '日语' || language === '其他';
+const normalizeTranslation = (language: SongLanguage, translation: string) =>
+  isMinorLanguage(language) ? '' : translation.trim();
 
 const mapSongRow = (row: SongRow): Song => ({
   id: row.id,
@@ -19,14 +27,19 @@ const mapSongRow = (row: SongRow): Song => ({
   language: row.language,
   status: row.status,
   tags: row.tags,
-  isPublic: row.is_public
+  isPublic: row.is_public,
+  translation: normalizeTranslation(row.language, row.translation),
+  isNew: Date.now() - new Date(row.created_at).getTime() <= NEW_SONG_WINDOW_MS,
+  createdAt: row.created_at,
+  titleSortKey: buildSortKey(row.title),
+  artistSortKey: buildSortKey(row.artist)
 });
 
 const fetchSongs = async (supabase: SupabaseClient<Database>, isPublic?: boolean): Promise<Song[]> => {
   const rows = await fetchSupabasePages<SongRow>((from, to) => {
     let query = supabase
       .from('songs')
-      .select('id, title, artist, language, status, tags, is_public')
+      .select('id, title, artist, language, status, tags, is_public, translation, created_at')
       .order('title', { ascending: true })
       .order('id', { ascending: true })
       .range(from, to);
@@ -52,6 +65,7 @@ export const saveSong = async ({
   language,
   status,
   tags,
+  translation,
   isPublic
 }: {
   id?: string;
@@ -60,6 +74,7 @@ export const saveSong = async ({
   language: SongLanguage;
   status: SongStatus;
   tags: string[];
+  translation: string;
   isPublic: boolean;
 }) => {
   const row = {
@@ -68,6 +83,7 @@ export const saveSong = async ({
     language,
     status,
     tags: sortStrings(tags),
+    translation: normalizeTranslation(language, translation),
     is_public: isPublic
   };
 
