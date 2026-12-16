@@ -16,6 +16,7 @@
 
   const isHome = $derived(page.url.pathname === '/');
   const isAdminPage = $derived(page.url.pathname.startsWith('/admin'));
+  const isPickPage = $derived(page.url.pathname === '/pick');
 </script>
 
 <header
@@ -53,7 +54,7 @@
         <a href="/" class="button button-primary button-small">公开歌单</a>
       {/if}
 
-      {#if !isAdminPage}
+      {#if !isAdminPage && !isPickPage}
         {#if isAdmin}
           <a href="/admin" class="button button-primary button-small">后台管理</a>
         {:else}
