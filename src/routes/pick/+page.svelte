@@ -148,6 +148,6 @@
   />
 
   <p class="text-center text-xs leading-6 text-[var(--color-text-muted)]">
-    匿名一键点歌，不显示昵称{cooldownMinutes > 0 ? `；同一 IP 每 ${cooldownMinutes} 分钟可点 1 首` : ''}；已唱完 {pickState.settings.playedBlockMinutes} 分钟内不可再点（跳过不算）。点歌队列会显示在直播画面右下角。
+    点歌台网页一键点歌{cooldownMinutes > 0 ? `；同一 IP 每 ${cooldownMinutes} 分钟可点 1 首` : ''}；已唱完 {pickState.settings.playedBlockMinutes} 分钟内不可再点（跳过不算）。点歌队列会显示在直播画面右下角；B 站弹幕点歌会把昵称显示在队列里。
   </p>
 </div>

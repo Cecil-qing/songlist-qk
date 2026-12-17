@@ -1,15 +1,24 @@
-/* 观众点歌小窗：轮询 /api/console/state，只读展示。 */
+/* 观众点歌小窗：轮询 /api/console/state，只读展示。
+   每行末尾显示点歌人：网页点歌=点歌台，弹幕点歌=B站昵称；昵称过长自动横向滚动。 */
 (() => {
   const root = document.getElementById('overlay');
   if (!root) return;
 
   const MAX_ROWS = 6;
   let lastState = null;
-  let loading = true;
+  let lastSignature = '';
   let failed = false;
 
   const esc = (value) =>
     String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const requesterOf = (item) => {
+    if (item && item.requesterName) {
+      return String(item.requesterName);
+    }
+
+    return item && item.source === 'danmaku' ? 'B站用户' : '点歌台';
+  };
 
   const shell = (status, statusText, body) => `
     <aside class="ov-box" data-status="${status}">
@@ -19,6 +28,54 @@
       </div>
       ${body}
     </aside>`;
+
+  const signatureOf = (state) => {
+    if (!state) return 'null';
+
+    return JSON.stringify({
+      isOpen: Boolean(state.isOpen),
+      queueCount: state.queueCount ?? 0,
+      queueLimit: state.queueLimit ?? 20,
+      current: state.current
+        ? [state.current.id, state.current.title, state.current.artist, state.current.source, state.current.requesterName]
+        : null,
+      queue: (Array.isArray(state.queue) ? state.queue : []).map((item) => [
+        item.id,
+        item.title,
+        item.artist,
+        item.source,
+        item.requesterName
+      ])
+    });
+  };
+
+  function setupRequesterMarquees() {
+    root.querySelectorAll('.ov-requester').forEach((requester) => {
+      const name = requester.getAttribute('data-name') || '';
+      const textElement = requester.querySelector('.ov-requester-text');
+      if (!textElement || textElement.scrollWidth <= textElement.clientWidth + 1) {
+        return;
+      }
+
+      requester.classList.add('is-marquee');
+      const windowElement = document.createElement('span');
+      windowElement.className = 'ov-requester-window';
+      const track = document.createElement('span');
+      track.className = 'ov-requester-track';
+
+      for (let index = 0; index < 2; index += 1) {
+        const copy = document.createElement('span');
+        copy.textContent = name;
+        track.appendChild(copy);
+      }
+
+      windowElement.appendChild(track);
+      textElement.replaceWith(windowElement);
+
+      const duration = Math.max(5, Math.min(12, name.length * 0.55));
+      requester.style.setProperty('--ov-marquee-duration', `${duration}s`);
+    });
+  }
 
   function render(state) {
     if (!state) {
@@ -36,11 +93,11 @@
     const items = [];
 
     if (current) {
-      items.push({ kind: 'current', title: current.title, artist: current.artist });
+      items.push({ kind: 'current', ...current });
     }
 
     for (const item of queue) {
-      items.push({ kind: 'queued', title: item.title, artist: item.artist });
+      items.push({ kind: 'queued', ...item });
     }
 
     const total = state.queueCount ?? items.length;
@@ -68,13 +125,15 @@
             : isNext
               ? '<span class="ov-tag next">下一首</span>'
               : '';
+          const requester = requesterOf(item);
 
           return `
             <li class="ov-row${isCurrent ? ' is-current' : ''}${isNext ? ' is-next' : ''}">
               <span class="ov-num">${String(index + 1).padStart(2, '0')}</span>
               <span class="ov-title">${esc(item.title)}</span>
-              <span class="ov-artist">${esc(item.artist || '')}</span>
+              ${item.artist ? `<span class="ov-artist">${esc(item.artist)}</span>` : ''}
               ${tag}
+              <span class="ov-requester" data-name="${esc(requester)}"><span class="ov-requester-dot">·</span><span class="ov-requester-text">${esc(requester)}</span></span>
             </li>`;
         })
         .join('');
@@ -83,6 +142,9 @@
     }
 
     root.innerHTML = shell(statusClass, statusText, body);
+    // 同步测量一次（不依赖 rAF，后台标签页/浏览器源里也能及时判断溢出）；字体加载后再补测一次
+    setupRequesterMarquees();
+    setTimeout(setupRequesterMarquees, 300);
   }
 
   async function refresh() {
@@ -94,15 +156,20 @@
       }
 
       const state = await response.json();
-      lastState = state;
-      failed = false;
-      render(state);
-    } catch (error) {
-      failed = true;
+      const signature = signatureOf(state);
 
-      if (lastState) {
-        render(lastState);
+      failed = false;
+
+      if (signature !== lastSignature || !lastState) {
+        lastState = state;
+        lastSignature = signature;
+        render(state);
       } else {
+        lastState = state;
+      }
+    } catch (error) {
+      if (!lastState) {
+        failed = true;
         render(null);
       }
     }

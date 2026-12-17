@@ -131,7 +131,7 @@ body {
 .ov-row.is-next .ov-title { color: #8a5c00; }
 
 .ov-artist {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -139,6 +139,59 @@ body {
   font-size: 13px;
   font-weight: 700;
   color: #8a5c00;
+}
+
+/* 行尾点歌人：网页=点歌台，弹幕=B站昵称；过长时在行尾区域内横向滚动 */
+.ov-requester {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 92px;
+  margin-left: auto;
+  overflow: hidden;
+  color: #5c6168;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.ov-requester-dot {
+  flex: none;
+  color: #8c918f;
+}
+
+.ov-requester-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ov-requester-window {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ov-requester-track {
+  display: inline-flex;
+  gap: 28px;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.ov-requester.is-marquee .ov-requester-track {
+  animation: ov-marquee var(--ov-marquee-duration, 6s) linear infinite;
+}
+
+@keyframes ov-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-50% - 14px)); }
 }
 
 .ov-tag {

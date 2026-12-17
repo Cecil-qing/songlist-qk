@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 
-import type { PickAdminAction } from '$lib/pick-types';
-import { getConsoleState, isPickUuid, runAdminPickAction } from '$lib/server/picks';
+import type { PickAdminAction, PickDanmakuEvent } from '$lib/pick-types';
+import { getConsoleState, isPickUuid, listDanmakuEvents, runAdminPickAction } from '$lib/server/picks';
 
 import type { Actions, PageServerLoad } from './$types';
 
@@ -25,7 +25,15 @@ export const load: PageServerLoad = async ({ locals }) => {
     redirect(303, '/admin/login');
   }
 
-  return { pickState: await getConsoleState() };
+  let events: PickDanmakuEvent[] = [];
+
+  try {
+    events = await listDanmakuEvents(50);
+  } catch (error) {
+    console.error('[pick] load danmaku events failed', error);
+  }
+
+  return { pickState: await getConsoleState(), events };
 };
 
 export const actions: Actions = {

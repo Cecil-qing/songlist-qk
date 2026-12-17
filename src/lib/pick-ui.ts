@@ -1,3 +1,4 @@
+import { pickTitleKey } from '$lib/danmaku';
 import type { PickMeState } from '$lib/pick-types';
 
 export type PickButtonKind = 'closed' | 'current' | 'queued' | 'played' | 'cooldown' | 'full' | 'available';
@@ -36,19 +37,23 @@ export const getPickCooldownMs = (state: PickMeState, nowMs: number) => {
 };
 
 export const getPickButtonState = (
-  songId: string,
+  song: { id: string; title: string },
   state: PickMeState,
   nowMs: number
 ): PickButtonState => {
+  const titleKey = pickTitleKey(song.title);
+  const sameSong = (item: { songId: string; titleKey: string }) =>
+    (item.songId && item.songId === song.id) || item.titleKey === titleKey;
+
   if (!state.isOpen) {
     return { kind: 'closed', label: '未开播', disabled: true, title: '当前未开播，暂不接受点歌' };
   }
 
-  if (state.current && state.current.songId === songId) {
+  if (state.current && sameSong(state.current)) {
     return { kind: 'current', label: '正在唱', disabled: true, title: '这首歌正在唱' };
   }
 
-  const queued = state.queue.find((item) => item.songId === songId);
+  const queued = state.queue.find((item) => sameSong(item));
 
   if (queued) {
     return {
@@ -59,7 +64,13 @@ export const getPickButtonState = (
     };
   }
 
-  const playedBlock = state.playedBlocks.find((item) => item.songId === songId);
+  const playedBlock = state.playedBlocks.find((item) => {
+    if (item.songId && item.songId === song.id) {
+      return true;
+    }
+
+    return item.titleKey === titleKey;
+  });
   const playedRemaining = playedBlock ? Date.parse(playedBlock.until) - nowMs : 0;
 
   if (playedRemaining > 0) {

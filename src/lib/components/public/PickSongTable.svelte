@@ -69,7 +69,7 @@
       return { kind: 'pending' as const, label: '点歌中…', disabled: true, title: '正在提交点歌' };
     }
 
-    return getPickButtonState(song.id, state, nowMs);
+    return getPickButtonState(song, state, nowMs);
   };
 </script>
 

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
 
-  import type { PickConsoleState, PickQueueItem } from '$lib/pick-types';
+  import { pickEventResultLabels } from '$lib/danmaku';
+  import type { PickConsoleState, PickDanmakuEvent, PickQueueItem } from '$lib/pick-types';
   import { formatPickElapsed } from '$lib/pick-ui';
 
   import type { ActionData, PageData } from './$types';
@@ -9,6 +10,7 @@
   let { data, form }: { data: PageData; form?: ActionData } = $props();
 
   let pickState = $state<PickConsoleState>(data.pickState);
+  let events = $state<PickDanmakuEvent[]>(data.events);
   let clockOffset = $state(Date.parse(data.pickState.serverTime) - Date.now());
   let tick = $state(Date.now());
   let copyNote = $state('');
@@ -47,6 +49,24 @@
     }
   };
 
+  const refreshEvents = async () => {
+    try {
+      const response = await fetch('/api/admin/danmaku-events', { cache: 'no-store' });
+
+      if (!response.ok) {
+        return;
+      }
+
+      const payload = (await response.json()) as { events?: PickDanmakuEvent[] };
+
+      if (Array.isArray(payload.events)) {
+        events = payload.events;
+      }
+    } catch {
+      // 记录轮询失败保留当前列表
+    }
+  };
+
   onMount(() => {
     document.documentElement.dataset.pickReady = 'true';
 
@@ -58,9 +78,14 @@
       void refreshState();
     }, 1500);
 
+    const eventTimer = setInterval(() => {
+      void refreshEvents();
+    }, 5000);
+
     return () => {
       clearInterval(tickTimer);
       clearInterval(pollTimer);
+      clearInterval(eventTimer);
       clearTimeout(copyNoteTimer);
     };
   });
@@ -156,6 +181,26 @@
 
     return Number.isFinite(started) ? `已开始 ${formatPickElapsed(nowMs - started)}` : '';
   };
+
+  const sourceLabel = (source: string) => (source === 'danmaku' ? '弹幕' : '网页');
+
+  const formatEventTime = (iso: string) => {
+    const date = new Date(iso);
+
+    if (Number.isNaN(date.getTime())) {
+      return '';
+    }
+
+    return date.toLocaleString('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
+    });
+  };
 </script>
 
 <svelte:head>
@@ -200,9 +245,10 @@
       <span class="ctl-chip-dot"></span>{statusText}
     </span>
     <span class="ctl-chip">队列 <strong>{pickState.queueCount}</strong> / {pickState.queueLimit}</span>
-    <span class="ctl-chip">同 IP 间隔 <strong>{pickState.settings.cooldownSeconds}s</strong></span>
+    <span class="ctl-chip">点歌间隔 <strong>{pickState.settings.cooldownSeconds}s</strong></span>
     <span class="ctl-chip">已唱过 <strong>{pickState.settings.playedBlockMinutes} 分钟</strong>内不可再点</span>
-    <span class="ctl-chip">点歌人 <strong>匿名</strong></span>
+    <span class="ctl-chip">网页点歌 <strong>点歌台</strong></span>
+    <span class="ctl-chip">弹幕点歌 <strong>B站昵称</strong></span>
   </div>
 
   <div class="ctl-grid">
@@ -216,8 +262,12 @@
 
       {#if current}
         <h2 class="ctl-now-title">{current.title}</h2>
-        <p class="ctl-now-artist">{current.artist || '—'}</p>
-        <p class="ctl-now-note">点歌人：匿名 · 开始播放时已复制歌名，可去全民K歌粘贴搜索</p>
+        {#if current.artist}
+          <p class="ctl-now-artist">{current.artist}</p>
+        {/if}
+        <p class="ctl-now-note">
+          点歌人：{current.requesterName}（{sourceLabel(current.source)}）· 开始播放时已复制歌名，可去全民K歌粘贴搜索
+        </p>
 
         <div class="ctl-actions">
           <form method="POST" action="?/finish" data-form="finish">
@@ -252,8 +302,13 @@
             <div class="ctl-q-row">
               <span class="ctl-q-num">{String(item.position).padStart(2, '0')}</span>
               <div class="ctl-q-info">
-                <div class="ctl-q-title">{item.title}</div>
-                <div class="ctl-q-sub">{item.artist || '—'} · {waitText(item.createdAt)}</div>
+                <div class="ctl-q-title">
+                  {item.title}
+                  <span class="ctl-source" data-source={item.source}>{sourceLabel(item.source)}</span>
+                </div>
+                <div class="ctl-q-sub">
+                  {#if item.artist}{item.artist} · {/if}点歌人：{item.requesterName} · {waitText(item.createdAt)}
+                </div>
               </div>
               <div class="ctl-q-actions">
                 <form method="POST" action="?/start" data-form="start" onsubmit={(event) => handleStartSubmit(event, item)}>
@@ -279,7 +334,9 @@
         </div>
       {:else}
         <div class="ctl-empty">
-          <p>队列是空的。<br />观众到 <a href="/pick" target="_blank" rel="noopener">点歌歌单</a> 点歌后，就会出现在这里。</p>
+          <p>
+            队列是空的。<br />观众到 <a href="/pick" target="_blank" rel="noopener">点歌歌单</a> 点歌，或在直播间发「点歌 歌名」后，就会出现在这里。
+          </p>
         </div>
       {/if}
 
@@ -288,7 +345,10 @@
           <strong>全民K歌互联：本期不做。</strong>点「开始播放（复制歌名）」后，切到全民K歌（Windows 版）→ 粘贴搜索 → 点「K歌 / 点伴奏」。
         </div>
         <div class="ctl-note">
-          <strong>规则：</strong>同 IP {pickState.settings.cooldownSeconds} 秒 · 同一首歌排队中不可重复 · 已唱完 {pickState.settings.playedBlockMinutes} 分钟内不可再点（跳过不算）· 队列 {pickState.queueLimit} 首 · 匿名一键、不审核、直接上屏。
+          <strong>规则：</strong>网页点歌按 IP、弹幕点歌按 B 站用户，各 {pickState.settings.cooldownSeconds} 秒 1 首 · 同一首歌（按歌名文字）排队中不可重复 · 已唱完 {pickState.settings.playedBlockMinutes} 分钟内不可再点（跳过不算）· 队列 {pickState.queueLimit} 首 · 网页点歌显示「点歌台」、弹幕点歌显示 B 站昵称 · 不审核、直接上屏。
+        </div>
+        <div class="ctl-note">
+          <strong>弹幕点歌：</strong>读取直播间弹幕的「点歌 歌名」/「（点歌 歌名）」（点歌后必须有空格；无空格不认）；不查歌单、不补歌手，歌名原样上屏；不自动回复弹幕；最近 50 条识别结果见下方。
         </div>
         <div class="ctl-note">
           <strong>开播 / 下播：</strong>关闭「直播点歌」只停止新点歌，不会自动清空队列；下播前记得「清空排队」。
@@ -303,6 +363,35 @@
       </div>
     </section>
   </div>
+
+  <section class="ctl-card ctl-events" data-events-panel>
+    <div class="ctl-card-head">
+      <span class="ctl-kicker">最近弹幕识别记录</span>
+      <span class="ctl-meta">最近 {events.length} 条 · 每 5 秒刷新 · 仅主播可见</span>
+    </div>
+
+    {#if events.length > 0}
+      <div class="ctl-event-list">
+        {#each events as event (event.id)}
+          <div class="ctl-event-row">
+            <span class="ctl-event-time">{formatEventTime(event.createdAt)}</span>
+            <span class="ctl-event-user">{event.uname}</span>
+            <span class="ctl-event-text">「{event.rawText}」</span>
+            <span class="ctl-event-result" data-ok={event.resultCode === 'enqueued'}>
+              {pickEventResultLabels[event.resultCode] ?? event.resultCode}
+            </span>
+            <span class="ctl-event-detail">
+              {event.songTitle ? `→ ${event.songTitle}` : event.resultMessage}
+            </span>
+          </div>
+        {/each}
+      </div>
+    {:else}
+      <div class="ctl-empty">
+        <p>还没有弹幕记录。开播后收到直播间弹幕「点歌 歌名」，识别结果会显示在这里。</p>
+      </div>
+    {/if}
+  </section>
 </div>
 
 <style>
@@ -773,6 +862,109 @@
     color: var(--color-accent);
     font-size: 0.72rem;
     line-height: 1.5;
+  }
+
+  .ctl-source {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.35rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 9999px;
+    border: 1px solid var(--color-border-soft);
+    background: var(--color-surface-muted);
+    color: var(--color-text-muted);
+    font-size: 0.62rem;
+    font-weight: 600;
+    line-height: 1.5;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .ctl-source[data-source='danmaku'] {
+    border-color: var(--color-accent-border-soft);
+    background: var(--color-accent-bg-soft);
+    color: var(--color-accent);
+  }
+
+  .ctl-events {
+    margin-top: 0.25rem;
+  }
+
+  .ctl-event-list {
+    display: flex;
+    flex-direction: column;
+    margin-top: 0.4rem;
+    max-height: 420px;
+    overflow-y: auto;
+  }
+
+  .ctl-event-row {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1.2fr) auto minmax(0, 1fr);
+    gap: 0.35rem 0.65rem;
+    align-items: baseline;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--color-border-soft);
+    font-size: 0.72rem;
+    line-height: 1.6;
+  }
+
+  .ctl-event-row:first-child {
+    border-top: 0;
+  }
+
+  .ctl-event-time {
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .ctl-event-user {
+    color: var(--color-text-secondary);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .ctl-event-text {
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+  }
+
+  .ctl-event-result {
+    padding: 0.05rem 0.45rem;
+    border-radius: 9999px;
+    border: 1px solid var(--color-border-soft);
+    background: var(--color-surface-muted);
+    color: var(--color-text-muted);
+    font-size: 0.64rem;
+    font-weight: 600;
+    white-space: nowrap;
+    justify-self: start;
+  }
+
+  .ctl-event-result[data-ok='true'] {
+    border-color: var(--color-success-border);
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+  }
+
+  .ctl-event-detail {
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 900px) {
+    .ctl-event-row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .ctl-event-text {
+      grid-column: 2 / -1;
+    }
+
+    .ctl-event-detail {
+      grid-column: 2 / -1;
+    }
   }
 
   @media (max-width: 640px) {

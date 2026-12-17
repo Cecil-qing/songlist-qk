@@ -1,3 +1,5 @@
+export type PickSource = 'web' | 'danmaku';
+
 export interface PickSettings {
   isOpen: boolean;
   cooldownSeconds: number;
@@ -10,6 +12,11 @@ export interface PickCurrent {
   songId: string;
   title: string;
   artist: string;
+  /** 歌名文字归一化 key（同歌/已唱比较用） */
+  titleKey: string;
+  source: PickSource;
+  /** 已按来源映射好的展示名：网页=点歌台，弹幕=B站昵称 */
+  requesterName: string;
   startedAt: string | null;
 }
 
@@ -18,6 +25,9 @@ export interface PickQueueItem {
   songId: string;
   title: string;
   artist: string;
+  titleKey: string;
+  source: PickSource;
+  requesterName: string;
   position: number;
   createdAt: string;
 }
@@ -34,6 +44,7 @@ export interface PickConsoleState {
 
 export interface PickPlayedBlock {
   songId: string;
+  titleKey: string;
   until: string;
 }
 
@@ -53,7 +64,32 @@ export interface PickApiResult {
   queueCount?: number;
   cooldownSeconds?: number;
   retryAfterSeconds?: number;
+  removed?: number;
+  title?: string;
   state?: PickMeState;
+}
+
+export interface PickDanmakuEvent {
+  id: string;
+  msgId: string;
+  /** B站 UID 的 HMAC（仅内部/记录用，不展示原始 UID） */
+  uidHash: string;
+  uname: string;
+  rawText: string;
+  songTitle: string;
+  resultCode: string;
+  resultMessage: string;
+  createdAt: string;
+}
+
+export interface PickDanmakuIngestResult {
+  ok: boolean;
+  code: string;
+  message: string;
+  pickId?: string;
+  position?: number;
+  queueCount?: number;
+  retryAfterSeconds?: number;
 }
 
 export const pickAdminActions = [
