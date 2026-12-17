@@ -6,7 +6,7 @@ const overlayHtml = (nonce: string) => `<!doctype html>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>小花杧的点歌台</title>
-    <link rel="icon" href="/favicon.png" />
+    <link rel="icon" type="image/png" sizes="128x128" href="/favicon.png?v=2" />
     <link rel="stylesheet" href="/console-overlay.css" />
   </head>
   <body>
